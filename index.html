@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tornado Tracker: Scott's Survival</title>
+    <style>
+        /* CSS for Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #game-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            border-top: 5px solid #007bff;
+        }
+
+        h1 {
+            color: #007bff;
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 2.2em;
+        }
+
+        #story-box {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            min-height: 100px;
+            font-size: 1.1em;
+        }
+
+        .prompt-text {
+            font-weight: bold;
+            color: #d9534f; /* Danger red for emphasis */
+            margin-top: 15px;
+            display: block;
+        }
+
+        #options-container, #input-container {
+            margin-top: 20px;
+        }
+
+        button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin: 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #218838;
+        }
+
+        input[type="text"] {
+            padding: 10px;
+            margin-right: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 250px;
+            font-size: 1em;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        .correct {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .incorrect {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Tornado Tracker: Scott's Survival 🌪️</h1>
+        <div id="story-box">
+            </div>
+
+        <div id="input-container" class="hidden">
+            <label for="answer-input" id="input-label"></label>
+            <input type="text" id="answer-input" placeholder="Type your answer here">
+            <button onclick="checkAnswer()">Submit</button>
+            <div id="feedback" class="feedback hidden"></div>
+        </div>
+
+        <div id="options-container" class="hidden">
+            </div>
+
+        <button id="start-button" onclick="startGame()">Start Interview</button>
+    </div>
+
+    <script>
+        // JavaScript for Game Logic
+
+        const storyBox = document.getElementById('story-box');
+        const inputContainer = document.getElementById('input-container');
+        const inputLabel = document.getElementById('input-label');
+        const answerInput = document.getElementById('answer-input');
+        const feedbackDiv = document.getElementById('feedback');
+        const optionsContainer = document.getElementById('options-container');
+        const startButton = document.getElementById('start-button');
+        
+        // --- GAME DATA ---
+        let gameState = 0;
+        const gameStages = [
+            // Stage 0: Initial Start
+            { text: "Welcome to Tornado Tracker. You are the journalist interviewing Scott Gilbert. Press Start to begin.", type: "start" },
+
+            // Stage 1: Question Word Practice (When)
+            { 
+                text: "Journalist: '... did the disaster happen?' Scott: 'It happened **two years ago** in Oklahoma, USA.'", 
+                prompt: "Fill in the blank using the correct Question Word:", 
+                type: "input", 
+                answer: "WHEN",
+                correctMsg: "Correct! 'When' asks about time.",
+                incorrectMsg: "Try again. Scott's answer focuses on the time ('two years ago')."
+            },
+
+            // Stage 2: Survival Scenario - Vocabulary/Definition (Tornado)
+            { 
+                text: "You hear a siren! Scott shouts: 'I hear the radio! A large **tornado** is approaching!'", 
+                prompt: "Which phrase defines a **Tornado**?", 
+                type: "multiple-choice", 
+                options: [
+                    { text: "A. A huge wave of water.", correct: false },
+                    { text: "B. Wind that travels in a circle.", correct: true },
+                    { text: "C. The earth moving and breaking.", correct: false }
+                ],
+                correctMsg: "Excellent! Wind that travels in a circle is the correct definition.",
+                incorrectMsg: "Incorrect. That definition refers to a different natural disaster. Choose again."
+            },
+
+            // Stage 3: Survival Scenario - Adverb of Time/Phrase (Half an hour)
+            { 
+                text: "Scott runs to the bathroom. The noise is immense. After a long wait, Scott estimates he was hiding... 'I was there for...'", 
+                prompt: "Complete the phrase from the interview using an Adverb of Time:", 
+                type: "input", 
+                answer: "HALF AN HOUR",
+                correctMsg: "That's right! 'For half an hour' is a phrase for duration.",
+                incorrectMsg: "Not quite. Think about the duration of time Scott mentioned in the interview (Image 1)."
+            },
+            
+            // Stage 4: Game End
+            { 
+                text: "Congratulations! You successfully interviewed Scott and survived the flashback. You practiced Question Words, Definitions, and Adverbs of Time.", 
+                type: "end" 
+            }
+        ];
+        
+        // --- GAME FUNCTIONS ---
+        
+        function startGame() {
+            startButton.classList.add('hidden');
+            gameState = 1;
+            loadStage();
+        }
+
+        function loadStage() {
+            const stage = gameStages[gameState];
+            
+            // Reset containers
+            inputContainer.classList.add('hidden');
+            optionsContainer.classList.add('hidden');
+            optionsContainer.innerHTML = '';
+            feedbackDiv.classList.add('hidden');
+            answerInput.value = '';
+            
+            // Update story box
+            storyBox.innerHTML = `${stage.text}<span class="prompt-text">${stage.prompt}</span>`;
+
+            if (stage.type === 'input') {
+                inputContainer.classList.remove('hidden');
+                inputLabel.textContent = stage.prompt; // Use prompt for label
+            } else if (stage.type === 'multiple-choice') {
+                optionsContainer.classList.remove('hidden');
+                stage.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.textContent = option.text;
+                    button.onclick = () => checkChoice(option.correct, stage.correctMsg, stage.incorrectMsg);
+                    optionsContainer.appendChild(button);
+                });
+            } else if (stage.type === 'end') {
+                // Game over sequence (optional: add a restart button)
+                const restartButton = document.createElement('button');
+                restartButton.textContent = 'Restart Game';
+                restartButton.onclick = () => { gameState = 0; location.reload(); };
+                optionsContainer.appendChild(restartButton);
+                optionsContainer.classList.remove('hidden');
+            }
+        }
+
+        function checkAnswer() {
+            const stage = gameStages[gameState];
+            const userAnswer = answerInput.value.trim().toUpperCase();
+            const correctAnswer = stage.answer.toUpperCase();
+
+            if (userAnswer === correctAnswer) {
+                showFeedback(stage.correctMsg, true);
+                // Disable input/button until next stage
+                answerInput.disabled = true;
+                inputContainer.querySelector('button').disabled = true;
+
+                setTimeout(() => {
+                    gameState++;
+                    loadStage();
+                    answerInput.disabled = false;
+                    inputContainer.querySelector('button').disabled = false;
+                }, 1500);
+            } else {
+                showFeedback(stage.incorrectMsg, false);
+            }
+        }
+        
+        function checkChoice(isCorrect, correctMsg, incorrectMsg) {
+            // Disable all buttons after choice
+            optionsContainer.querySelectorAll('button').forEach(btn => btn.disabled = true);
+
+            if (isCorrect) {
+                showFeedback(correctMsg, true);
+                setTimeout(() => {
+                    gameState++;
+                    loadStage();
+                }, 1500);
+            } else {
+                showFeedback(incorrectMsg, false);
+                // Allow user to try again after a brief pause
+                setTimeout(() => {
+                    feedbackDiv.classList.add('hidden');
+                    optionsContainer.querySelectorAll('button').forEach(btn => btn.disabled = false);
+                }, 1500);
+            }
+        }
+
+        function showFeedback(message, isCorrect) {
+            feedbackDiv.textContent = message;
+            feedbackDiv.classList.remove('hidden', 'correct', 'incorrect');
+            if (isCorrect) {
+                feedbackDiv.classList.add('correct');
+            } else {
+                feedbackDiv.classList.add('incorrect');
+            }
+        }
+
+        // Initialize the first stage (intro text)
+        storyBox.textContent = gameStages[0].text;
+    </script>
+
+</body>
+</html>
